@@ -9,12 +9,14 @@
 ;;   is less than 10%
 ;; - Print the radar sample, with those locations colored red.
 
+(defn compare-rows
+  [row1 row2]
+  (reduce + (mapv (fn [cell1 cell2]
+                    (if (= cell1 cell2) 1 0))
+                  row1 row2)))
+
 (defn calculate-diff [rows-block1 rows-block2]
-  (let [matches (reduce + (mapv (fn [row1 row2]
-                                  (reduce + (mapv (fn [cell1 cell2]
-                                                    (if (= cell1 cell2) 1 0))
-                                                  row1 row2)))
-                                rows-block1 rows-block2))
+  (let [matches (reduce + (mapv compare-rows rows-block1 rows-block2))
         total   (* (count rows-block1) (count (first rows-block1)))]
     {:matches matches :total total}))
 
@@ -35,8 +37,56 @@
   (diff-blocks ["-o" "o-"] ["--" "-o"])
   (diff-blocks constant/invader1 constant/invader1))
 
+(def detection-threshold 90.0)
+
+(defn extract-block
+  "Extracts a block from the radar sample at the given position."
+  [invader radar-sample row-offset col-offset]
+  (let [invader-height (count invader)
+        rows           (take invader-height (drop row-offset radar-sample))]
+    (mapv (fn [row]
+            (let [row-len (count row)]
+              (if (< col-offset row-len)
+                (subs row col-offset)
+                "")))
+          rows)))
+
+(comment
+  (extract-block constant/invader1 constant/radar-sample
+                 (dec (count constant/radar-sample))
+                 (dec (count (first constant/radar-sample))))
+  (count (extract-block constant/invader1 constant/radar-sample 1 0)))
+
+(defn detect-invader-at-position
+  "Detects an invader at a given position in the radar sample."
+  [invader radar-sample row-offset col-offset]
+  (let [block (extract-block invader radar-sample row-offset col-offset)
+        score (diff-blocks invader block)]
+    (when (>= score detection-threshold)
+      {:row     row-offset
+       :col     col-offset
+       :invader invader
+       :block   block})))
+
+(defn gather-detections
+  "Looks for all the known invaders in the radar sample
+   and records the locations where the certainty is more than a certain threshold."
+  [known-invaders radar-sample]
+  (let [radar-height (count radar-sample)
+        radar-width  (apply max (map count radar-sample))]
+    (->> known-invaders
+         (mapcat (fn [invader]
+                   (for [row-offset (range radar-height)
+                         col-offset (range radar-width)]
+                     (detect-invader-at-position invader radar-sample row-offset col-offset))))
+         (remove nil?))))
+
+(comment
+  (gather-detections [["-oo-" "o-o-"]] ["-oo-----" "o-o-----"]))
+
 (defn detect-invaders [known-invaders radar-sample]
-  (println (str/join "\n" radar-sample)))
+  (let [detections (gather-detections known-invaders radar-sample)]
+    (println (str/join "\n" radar-sample))))
 
 (defn -main []
   (detect-invaders constant/known-invaders constant/radar-sample))
