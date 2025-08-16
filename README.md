@@ -12,6 +12,12 @@ clj -M:run
 clj -M:test
 ```
 
+## How to benchmark
+
+```bash
+clj -M:bench
+```
+
 ## Development assignment
 
 Space invaders are upon us!

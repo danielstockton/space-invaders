@@ -4,11 +4,8 @@
    [clojure.string :as str]
    [space-invaders.constant :as constant]))
 
-;; Initial plan
-;; - Create a function to diff one block with another and return a percentage
-;; - Pass each invader in turn over the radar sample, and record where the difference
-;;   is less than 10%
-;; - Print the radar sample, with those locations colored red.
+(def detection-threshold 75.0)
+(def min-block-size 5)
 
 (defn compare-rows
   [row1 row2]
@@ -34,13 +31,6 @@
       0.0
       (* 100.0 (/ matches total)))))
 
-(comment
-  (diff-blocks ["-o" "o-"] ["--" "-o"])
-  (diff-blocks constant/invader1 constant/invader1))
-
-(def detection-threshold 75.0)
-(def min-block-size 5)
-
 (defn valid-block? [block]
   (and (>= (count block) min-block-size)
        (>= (count (first block)) min-block-size)))
@@ -56,12 +46,6 @@
                 (subs row col-offset)
                 "")))
           rows)))
-
-(comment
-  (extract-block constant/invader1 constant/radar-sample
-                 (dec (count constant/radar-sample))
-                 (dec (count (first constant/radar-sample))))
-  (count (extract-block constant/invader1 constant/radar-sample 1 0)))
 
 (defn detect-invader-at-position
   "Detects an invader at a given position in the radar sample."
@@ -87,9 +71,6 @@
                          col-offset (range radar-width)]
                      (detect-invader-at-position invader radar-sample row-offset col-offset))))
          (remove nil?))))
-
-(comment
-  (gather-detections [["-oo-" "o-o-"]] ["-oo-----" "o-o-----"]))
 
 (defn gather-red-cells
   "Given some detection data, return a set of row/col pairs that
