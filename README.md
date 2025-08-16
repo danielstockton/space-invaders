@@ -6,6 +6,8 @@
 clj -M:run
 ```
 
+![Sample output](doc/images/output.webp)
+
 ## How to test
 
 ```bash
