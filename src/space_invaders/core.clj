@@ -38,7 +38,12 @@
   (diff-blocks ["-o" "o-"] ["--" "-o"])
   (diff-blocks constant/invader1 constant/invader1))
 
-(def detection-threshold 90.0)
+(def detection-threshold 75.0)
+(def min-block-size 5)
+
+(defn valid-block? [block]
+  (and (>= (count block) min-block-size)
+       (>= (count (first block)) min-block-size)))
 
 (defn extract-block
   "Extracts a block from the radar sample at the given position."
@@ -63,7 +68,8 @@
   [invader radar-sample row-offset col-offset]
   (let [block (extract-block invader radar-sample row-offset col-offset)
         score (diff-blocks invader block)]
-    (when (>= score detection-threshold)
+    (when (and (>= score detection-threshold)
+               (valid-block? block))
       {:row     row-offset
        :col     col-offset
        :invader invader
