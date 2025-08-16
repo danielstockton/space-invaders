@@ -115,10 +115,12 @@
                radar-sample))
 
 (defn detect-invaders [known-invaders radar-sample]
-  (let [detections     (gather-detections known-invaders radar-sample)
-        red-cells      (gather-red-cells detections)
-        colored-sample (color-radar-sample radar-sample red-cells)]
-    (println (str/join "\n" colored-sample))))
+  (let [detections (gather-detections known-invaders radar-sample)
+        red-cells  (gather-red-cells detections)]
+    (color-radar-sample radar-sample red-cells)))
+
+(defn pretty-print-radar-sample [radar-sample]
+  (println (str/join "\n" radar-sample)))
 
 (defn -main []
-  (detect-invaders constant/known-invaders constant/radar-sample))
+  (pretty-print-radar-sample (detect-invaders constant/known-invaders constant/radar-sample)))
