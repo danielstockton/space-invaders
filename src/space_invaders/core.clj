@@ -1,5 +1,6 @@
 (ns space-invaders.core
   (:require
+   [clj-commons.ansi :as ansi]
    [clojure.string :as str]
    [space-invaders.constant :as constant]))
 
@@ -84,9 +85,34 @@
 (comment
   (gather-detections [["-oo-" "o-o-"]] ["-oo-----" "o-o-----"]))
 
+(defn gather-red-cells
+  "Given some detection data, return a set of row/col pairs that
+   should be colored red."
+  [detections]
+  (->> detections
+       (mapcat (fn [{:keys [row col invader block]}]
+                 (for [i (range (count block))
+                       j (range (min (count (first invader)) (count (first block))))]
+                   [(+ row i) (+ col j)])))
+       (set)))
+
+(defn color-radar-sample
+  "Colors the radar sample with the detections."
+  [radar-sample red-cells]
+  (map-indexed (fn [row-idx row]
+                 (apply str
+                        (map-indexed (fn [col-idx cell]
+                                       (if (red-cells [row-idx col-idx])
+                                         (ansi/compose [:red cell])
+                                         cell))
+                                     row)))
+               radar-sample))
+
 (defn detect-invaders [known-invaders radar-sample]
-  (let [detections (gather-detections known-invaders radar-sample)]
-    (println (str/join "\n" radar-sample))))
+  (let [detections     (gather-detections known-invaders radar-sample)
+        red-cells      (gather-red-cells detections)
+        colored-sample (color-radar-sample radar-sample red-cells)]
+    (println (str/join "\n" colored-sample))))
 
 (defn -main []
   (detect-invaders constant/known-invaders constant/radar-sample))
