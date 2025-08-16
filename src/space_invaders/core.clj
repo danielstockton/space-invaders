@@ -9,9 +9,14 @@
 
 (defn compare-rows
   [row1 row2]
-  (reduce + (mapv (fn [cell1 cell2]
-                    (if (= cell1 cell2) 1 0))
-                  row1 row2)))
+  (loop [i       0
+         matches 0]
+    (if (< i (count row1))
+      (recur (inc i)
+             (if (= (get row1 i) (get row2 i))
+               (inc matches)
+               matches))
+      matches)))
 
 (defn calculate-diff [rows-block1 rows-block2]
   (let [matches (reduce + (mapv compare-rows rows-block1 rows-block2))
